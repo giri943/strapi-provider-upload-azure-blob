@@ -1,6 +1,6 @@
 {
   "name": "strapi-provider-upload-azure-blob",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Strapi v5 upload provider for Azure Blob Storage: every auth method, private containers with signed URLs, CDN support.",
   "keywords": [
     "strapi",
@@ -24,12 +24,12 @@
   "author": "girish-soman",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/giri943/strapi-provider-upload-azure-blob-.git"
+    "url": "git+https://github.com/giri943/strapi-provider-upload-azure-blob.git"
   },
   "bugs": {
-    "url": "https://github.com/giri943/strapi-provider-upload-azure-blob-/issues"
+    "url": "https://github.com/giri943/strapi-provider-upload-azure-blob/issues"
   },
-  "homepage": "https://github.com/giri943/strapi-provider-upload-azure-blob-#readme",
+  "homepage": "https://github.com/giri943/strapi-provider-upload-azure-blob#readme",
   "type": "commonjs",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
