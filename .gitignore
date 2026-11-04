@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.azurite/
+__blobstorage__/
+__azurite_db_*
+*.log
+.env
+.env.*
+!.env.example

@@ -1,0 +1,78 @@
+{
+  "name": "strapi-provider-upload-azure-blob",
+  "version": "1.0.0",
+  "description": "Strapi v5 upload provider for Azure Blob Storage: every auth method, private containers with signed URLs, CDN support.",
+  "keywords": [
+    "strapi",
+    "strapi5",
+    "strapi-provider",
+    "strapi-provider-upload",
+    "upload",
+    "media",
+    "media-library",
+    "azure",
+    "azure-blob",
+    "azure-storage",
+    "blob-storage",
+    "sas",
+    "signed-url",
+    "managed-identity",
+    "cdn",
+    "front-door"
+  ],
+  "license": "MIT",
+  "author": "girish-soman",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/giri943/strapi-provider-upload-azure-blob-.git"
+  },
+  "bugs": {
+    "url": "https://github.com/giri943/strapi-provider-upload-azure-blob-/issues"
+  },
+  "homepage": "https://github.com/giri943/strapi-provider-upload-azure-blob-#readme",
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.14.0",
+    "@azure/storage-blob": "^12.33.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "azurite": "^3.37.0",
+    "rimraf": "^6.0.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  },
+  "peerDependencies": {
+    "@strapi/strapi": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@strapi/strapi": {
+      "optional": true
+    }
+  }
+}
