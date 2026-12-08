@@ -1,6 +1,6 @@
 {
   "name": "strapi-provider-upload-azure-blob",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Strapi v5 upload provider for Azure Blob Storage: every auth method, private containers with signed URLs, CDN support.",
   "keywords": [
     "strapi",
