@@ -168,6 +168,69 @@ describe('delete', () => {
   });
 });
 
+describe('replace', () => {
+  // Strapi's "Replace media" keeps the old hash and extension, then calls replaceStream(newFile, oldFile).
+  const replacement = (old: { hash: string; ext?: string }, body: string) =>
+    streamFile(body, { hash: old.hash, ext: old.ext, mime: 'image/jpeg' });
+
+  it('overwrites the same blob in place, keeping the URL', async () => {
+    const c = container();
+    const provider = init(keyOptions(c, { basePath: 'uploads' }));
+    const old = streamFile('v1');
+    await provider.uploadStream(old);
+
+    const next = replacement(old, 'v2');
+    await provider.replaceStream(next, old);
+
+    expect(next.url).toBe(old.url);
+    expect(metaOf(next)).toEqual(metaOf(old));
+    const { content, props } = await readBlob(c, metaOf(next).blobName);
+    expect(content).toBe('v2');
+    expect(props.contentType).toBe('image/jpeg');
+  });
+
+  it('accepts a buffer through replace()', async () => {
+    const c = container();
+    const provider = init(keyOptions(c));
+    const old = bufferFile('v1');
+    await provider.upload(old);
+
+    const next = bufferFile('v2', { hash: old.hash, ext: old.ext });
+    await provider.replace(next, old);
+
+    expect((await readBlob(c, metaOf(next).blobName)).content).toBe('v2');
+  });
+
+  it('removes the old blob only after writing the new one when the name changed', async () => {
+    const c = container();
+    const old = streamFile('v1');
+    await init(keyOptions(c, { basePath: 'old' })).uploadStream(old);
+
+    const next = replacement(old, 'v2');
+    await init(keyOptions(c, { basePath: 'new' })).replaceStream(next, old);
+
+    expect(metaOf(next).blobName).toBe(`new/${old.hash}.png`);
+    expect((await readBlob(c, metaOf(next).blobName)).content).toBe('v2');
+    expect(await blobExists(c, metaOf(old).blobName)).toBe(false);
+  });
+
+  it('keeps the old blob when the new upload fails', async () => {
+    const c = container();
+    const old = streamFile('v1');
+    await init(keyOptions(c, { basePath: 'old' })).uploadStream(old);
+
+    const failing = new Readable({
+      read() {
+        this.destroy(new Error('client went away'));
+      },
+    });
+    const next = streamFile('', { hash: old.hash, ext: old.ext, stream: failing });
+    await expect(init(keyOptions(c, { basePath: 'new' })).replaceStream(next, old)).rejects.toThrow();
+
+    expect((await readBlob(c, metaOf(old).blobName)).content).toBe('v1');
+  });
+});
+
 describe('private containers', () => {
   it('serves files only through signed URLs', async () => {
     const c = container();
@@ -197,6 +260,42 @@ describe('private containers', () => {
 
     expect(res.status).toBe(403);
     expect(await blobExists(c, metaOf(file).blobName)).toBe(true);
+  });
+
+  // Strapi 5 signs URLs found in richtext fields by building a bare file from the URL alone
+  // (no provider_metadata) and treats the URL as the provider's only if getSignedUrl changes it.
+  const fromRichtextUrl = (url: string) => {
+    const last = url.split('?')[0].split('/').pop() ?? '';
+    const dot = last.lastIndexOf('.');
+    return { url: url.split('?')[0], hash: dot > 0 ? last.slice(0, dot) : last, ext: dot > 0 ? last.slice(dot) : '' };
+  };
+
+  it('returns URLs it does not own unchanged, so richtext links stay intact', async () => {
+    const c = container();
+    const provider = init(keyOptions(c, { privateContainer: true, basePath: 'uploads' }));
+
+    for (const url of [
+      'https://example.com/blog/post?ref=1',
+      'https://example.com/photo.png',
+      '/about',
+      `${SERVICE_URL}/another-container/photo.png`,
+    ]) {
+      expect((await provider.getSignedUrl(fromRichtextUrl(url))).url).toBe(url.split('?')[0]);
+    }
+  });
+
+  it('signs its own URLs found in richtext, including nested paths and CDN hosts', async () => {
+    const c = container();
+    const cdnBaseURL = `${SERVICE_URL}/${c}`;
+    for (const options of [{ basePath: 'uploads' }, { cdnBaseURL, cdnPathIncludesContainer: false }]) {
+      const provider = init(keyOptions(c, { privateContainer: true, ...options }));
+      const file = streamFile('inline', { path: 'nested/dir' });
+      await provider.uploadStream(file);
+
+      const { url } = await provider.getSignedUrl(fromRichtextUrl(file.url as string));
+      expect(url.startsWith(`${file.url}?`)).toBe(true);
+      expect(await (await fetch(url)).text()).toBe('inline');
+    }
   });
 });
 

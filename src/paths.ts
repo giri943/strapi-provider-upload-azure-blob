@@ -75,3 +75,18 @@ export const resolveBlobRef = (
   const fromUrl = file.url ? mapper.blobNameFromUrl(file.url, options.containerName) : undefined;
   return { container: options.containerName, blobName: fromUrl ?? buildBlobName(options, file) };
 };
+
+/**
+ * Like resolveBlobRef, but undefined when the file has a URL this provider did not produce.
+ * Strapi signs links found in richtext by passing a bare { url, hash, ext } and treats the URL
+ * as the provider's only if it comes back changed, so foreign URLs must never map to a blob.
+ */
+export const ownedBlobRef = (
+  options: ResolvedOptions,
+  mapper: UrlMapper,
+  file: StrapiFile
+): ProviderMetadata | undefined => {
+  if (isMetadata(file.provider_metadata) || !file.url) return resolveBlobRef(options, mapper, file);
+  const fromUrl = mapper.blobNameFromUrl(file.url, options.containerName);
+  return fromUrl === undefined ? undefined : { container: options.containerName, blobName: fromUrl };
+};

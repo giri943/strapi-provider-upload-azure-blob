@@ -6,6 +6,7 @@ Azure Blob Storage upload provider for **Strapi v5**.
 - **Private containers**: Strapi serves short-lived, read-only signed URLs. You don't need anonymous access or a CDN.
 - **CDN / Azure Front Door** URLs, with or without the container in the path.
 - **Follows the Strapi provider contract**: `upload()` accepts a buffer and `uploadStream()` accepts a stream, so plugins that re-upload files (image converters, migrations) work.
+- **Safe replaces**: "Replace media" overwrites the blob in place, so a failed upload never loses the original file.
 - **Safe deletes**: deleting a file whose blob is already gone is not an error, and each blob is found from stored metadata, so changing `basePath` later never orphans old files.
 - Validates config at startup with clear error messages, ships TypeScript types, and is tested against Azurite and a real storage account.
 
@@ -98,7 +99,7 @@ auth: {
 
 ## Private containers
 
-With `privateContainer: true`, Strapi keeps the plain URL in the database and signs it each time it returns a file, both in the admin and in the Content API. Each signed URL:
+With `privateContainer: true`, Strapi keeps the plain URL in the database and signs it each time it returns a file, both in the admin and in the Content API, including media URLs embedded in richtext and blocks fields. Links that don't point at this container, such as external sites, are left unchanged. Each signed URL:
 
 - is **read-only** (`sp=r`) and covers one blob,
 - expires after `signedUrlExpiresIn` seconds,

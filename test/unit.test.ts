@@ -219,7 +219,7 @@ describe('init', () => {
 
   it('implements the Strapi provider contract', () => {
     const provider = init({ ...base });
-    for (const method of ['upload', 'uploadStream', 'delete', 'isPrivate', 'getSignedUrl'] as const) {
+    for (const method of ['upload', 'uploadStream', 'replace', 'replaceStream', 'delete', 'isPrivate', 'getSignedUrl'] as const) {
       expect(typeof provider[method]).toBe('function');
     }
     expect(provider.isPrivate()).toBe(false);

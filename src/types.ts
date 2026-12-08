@@ -83,6 +83,9 @@ export interface ActionOptions {
 export interface UploadProvider {
   upload(file: StrapiFile, options?: ActionOptions): Promise<void>;
   uploadStream(file: StrapiFile, options?: ActionOptions): Promise<void>;
+  /** Writes the new file, then removes the old blob if its name differs. Strapi 5 calls this on "Replace media". */
+  replace(file: StrapiFile, oldFile: StrapiFile): Promise<void>;
+  replaceStream(file: StrapiFile, oldFile: StrapiFile): Promise<void>;
   delete(file: StrapiFile): Promise<void>;
   isPrivate(): boolean;
   getSignedUrl(file: StrapiFile): Promise<{ url: string }>;

@@ -1,9 +1,9 @@
 import type { BlockBlobParallelUploadOptions, BlockBlobUploadStreamOptions } from '@azure/storage-blob';
 import { createServiceClient } from './client';
 import { ConfigError, PACKAGE_NAME, resolveOptions } from './config';
-import { buildBlobName, createUrlMapper, resolveBlobRef } from './paths';
+import { buildBlobName, createUrlMapper, ownedBlobRef, resolveBlobRef } from './paths';
 import { createSigner } from './sas';
-import type { ActionOptions, ProviderOptions, StrapiFile, UploadProvider } from './types';
+import type { ActionOptions, ProviderMetadata, ProviderOptions, StrapiFile, UploadProvider } from './types';
 
 export type {
   ActionOptions,
@@ -89,22 +89,39 @@ export const init = (providerOptions: ProviderOptions): UploadProvider => {
     };
   };
 
+  const remove = async (ref: ProviderMetadata) => {
+    await client
+      .getContainerClient(ref.container)
+      .getBlobClient(ref.blobName)
+      .deleteIfExists({ deleteSnapshots: 'include' });
+  };
+
+  // Strapi keeps the hash on replace, so this usually overwrites the same blob in place. The old
+  // blob is deleted only after the new one is written, and only if its name changed (e.g. basePath).
+  const replace = async (file: StrapiFile, oldFile?: StrapiFile) => {
+    const isFile = !!oldFile && typeof oldFile === 'object' && !!(oldFile.provider_metadata || oldFile.url || oldFile.hash);
+    const oldRef = isFile ? resolveBlobRef(options, mapper, oldFile) : undefined;
+    await put(file);
+    const newRef = file.provider_metadata as unknown as ProviderMetadata;
+    if (oldRef && (oldRef.container !== newRef.container || oldRef.blobName !== newRef.blobName)) {
+      await remove(oldRef);
+    }
+  };
+
   return {
     upload: (file, actionOptions) => put(file, actionOptions),
     uploadStream: (file, actionOptions) => put(file, actionOptions),
+    replace: (file, oldFile) => replace(file, oldFile),
+    replaceStream: (file, oldFile) => replace(file, oldFile),
 
-    async delete(file) {
-      const ref = resolveBlobRef(options, mapper, file);
-      await client
-        .getContainerClient(ref.container)
-        .getBlobClient(ref.blobName)
-        .deleteIfExists({ deleteSnapshots: 'include' });
-    },
+    delete: (file) => remove(resolveBlobRef(options, mapper, file)),
 
     isPrivate: () => options.privateContainer,
 
     async getSignedUrl(file) {
-      const ref = resolveBlobRef(options, mapper, file);
+      const ref = ownedBlobRef(options, mapper, file);
+      // Not one of ours (an external link in richtext, another provider's file): leave it as is.
+      if (!ref) return { url: file.url as string };
       const sas = await signer.sasFor(ref.container, ref.blobName);
       return { url: `${mapper.publicUrl(ref.container, ref.blobName)}?${sas}` };
     },
